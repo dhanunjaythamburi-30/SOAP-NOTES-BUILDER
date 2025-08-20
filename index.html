@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PharmD SOAP Notes Builder</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div class="container">
+    <header class="patient-header">
+      <div class="header-content">
+        <h1>PharmD SOAP Notes Builder</h1>
+        <div class="patient-demographics">
+          <div class="demo-grid">
+            <div class="form-group">
+              <label class="form-label">Patient Name</label>
+              <input type="text" class="form-control" id="patientName" placeholder="Enter patient name"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Age</label>
+              <input type="number" class="form-control" id="age" placeholder="Age"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Gender</label>
+              <select class="form-control" id="gender">
+                <option value="">Select</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">DOB</label>
+              <input type="date" class="form-control" id="dob"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">IP Number</label>
+              <input type="text" class="form-control" id="ipNumber" placeholder="IP Number"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">DOA</label>
+              <input type="date" class="form-control" id="doa"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">DOD</label>
+              <input type="date" class="form-control" id="dod"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Consultant</label>
+              <input type="text" class="form-control" id="consultant" placeholder="Consultant"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Department</label>
+              <input type="text" class="form-control" id="department" placeholder="Department"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Room Number</label>
+              <input type="text" class="form-control" id="roomNumber" placeholder="Room Number"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact</label>
+              <input type="text" class="form-control" id="contact" placeholder="Phone / Email"/>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button id="saveDraft" class="btn">Save Draft</button>
+        <button id="loadDraft" class="btn">Load Draft</button>
+        <button id="exportPdf" class="btn">Export PDF</button>
+        <div class="progress">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="subjective">Subjective</button>
+      <button class="tab" data-tab="objective">Objective</button>
+      <button class="tab" data-tab="assessment">Assessment</button>
+      <button class="tab" data-tab="plan">Plan</button>
+      <button class="tab" data-tab="preview">Preview</button>
+    </nav>
+
+    <main class="tab-content">
+      <section id="subjective" class="tab-pane active">
+        <h2>Subjective</h2>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Chief Complaints</label>
+            <textarea id="chiefComplaints" rows="3" placeholder="Enter primary patient complaints"></textarea>
+          </div>
+          <div class="form-group">
+            <label>History of Present Illness</label>
+            <textarea id="hpi" rows="6" placeholder="Onset, location, duration, characteristics, aggravating/relieving factors, treatments tried, progression"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Past Medical History</label>
+            <textarea id="pmh" rows="4" placeholder="Chronic conditions, surgeries, hospitalizations, immunizations"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Family History</label>
+            <textarea id="fh" rows="3" placeholder="Relevant hereditary conditions"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Personal History & Habits</label>
+            <textarea id="personalHabits" rows="4" placeholder="Diet, appetite, sleep, alcohol, smoking, bowel/bladder, exercise"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Allergies (drug/food/other)</label>
+            <textarea id="allergies" rows="3" placeholder="List allergen, reaction, severity, date"></textarea>
+          </div>
+        </div>
+
+        <h3>Current Medications</h3>
+        <div id="medList" class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Brand</th>
+                <th>Generic</th>
+                <th>Dose</th>
+                <th>Form</th>
+                <th>Route</th>
+                <th>Frequency</th>
+                <th>Indication</th>
+                <th>OTC/Herbal</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="medTableBody"></tbody>
+          </table>
+          <button id="addMed" class="btn secondary">Add Medication</button>
+        </div>
+      </section>
+
+      <section id="objective" class="tab-pane">
+        <h2>Objective</h2>
+
+        <h3>Anthropometrics</h3>
+        <div class="grid-4">
+          <div class="form-group">
+            <label>Height</label>
+            <input id="height" type="number" placeholder="cm"/>
+          </div>
+          <div class="form-group">
+            <label>Weight</label>
+            <input id="weight" type="number" placeholder="kg"/>
+          </div>
+          <div class="form-group">
+            <label>BMI (auto)</label>
+            <input id="bmi" type="text" disabled/>
+          </div>
+          <div class="form-group">
+            <label>BSA (auto)</label>
+            <input id="bsa" type="text" disabled/>
+          </div>
+          <div class="form-group">
+            <label>Waist (cm)</label>
+            <input id="waist" type="number" placeholder="cm"/>
+          </div>
+          <div class="form-group">
+            <label>Hip (cm)</label>
+            <input id="hip" type="number" placeholder="cm"/>
+          </div>
+          <div class="form-group">
+            <label>WHR (auto)</label>
+            <input id="whr" type="text" disabled/>
+          </div>
+        </div>
+
+        <h3>Vital Signs</h3>
+        <div class="grid-5">
+          <div class="form-group"><label>BP (mmHg)</label><input id="bp" type="text" placeholder="e.g., 120/80"/></div>
+          <div class="form-group"><label>HR (bpm)</label><input id="hr" type="number" placeholder="60-100"/></div>
+          <div class="form-group"><label>RR (rpm)</label><input id="rr" type="number" placeholder="12-20"/></div>
+          <div class="form-group"><label>Temp (°F)</label><input id="temp" type="number" step="0.1" placeholder="97.0-99.5"/></div>
+          <div class="form-group"><label>SpO2 (%)</label><input id="spo2" type="number" placeholder="95-100"/></div>
+          <div class="form-group"><label>Pain (0-10)</label><input id="pain" type="number" min="0" max="10"/></div>
+        </div>
+
+        <h3>Laboratory Investigations</h3>
+        <div id="labsContainer"></div>
+
+        <h3>Diagnostics</h3>
+        <div class="grid-2">
+          <div class="form-group"><label>X-Ray</label><textarea id="xray" rows="3"></textarea></div>
+          <div class="form-group"><label>CT Scan</label><textarea id="ct" rows="3"></textarea></div>
+          <div class="form-group"><label>MRI</label><textarea id="mri" rows="3"></textarea></div>
+          <div class="form-group"><label>Ultrasound</label><textarea id="usg" rows="3"></textarea></div>
+          <div class="form-group"><label>Endoscopy</label><textarea id="endo" rows="3"></textarea></div>
+          <div class="form-group"><label>Laparoscopy</label><textarea id="lap" rows="3"></textarea></div>
+        </div>
+      </section>
+
+      <section id="assessment" class="tab-pane">
+        <h2>Assessment</h2>
+        <div class="form-group">
+          <label>Provisional Diagnosis</label>
+          <textarea id="provDx" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Final Diagnosis</label>
+          <textarea id="finalDx" rows="2"></textarea>
+        </div>
+
+        <h3>Medication-Related Problems</h3>
+        <div id="mrpList" class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Severity</th>
+                <th>Recommendation</th>
+              </tr>
+            </thead>
+            <tbody id="mrpTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="form-group">
+          <label>Clinical Assessment</label>
+          <textarea id="clinicalAssessment" rows="6" placeholder="Synthesize subjective and objective findings; list differential diagnoses; justify final diagnosis; discuss goals of therapy"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Progress Assessment</label>
+          <textarea id="progressAssessment" rows="3"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Risk Stratification</label>
+          <textarea id="riskStrat" rows="3" placeholder="High/Moderate/Low with rationale"></textarea>
+        </div>
+      </section>
+
+      <section id="plan" class="tab-pane">
+        <h2>Plan</h2>
+
+        <h3>Drug Therapy Plan</h3>
+        <div id="drugPlan" class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Brand</th>
+                <th>Generic</th>
+                <th>Dose</th>
+                <th>Form</th>
+                <th>Route</th>
+                <th>Frequency</th>
+                <th>Day 1</th><th>Day 2</th><th>Day 3</th><th>Day 4</th><th>Day 5</th><th>Day 6</th><th>Day 7</th>
+                <th>Remarks</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="drugPlanBody"></tbody>
+          </table>
+          <button id="addPlanMed" class="btn secondary">Add Plan Medication</button>
+        </div>
+
+        <h3>Medication Therapy Management</h3>
+        <div class="form-group">
+          <label>Monitoring Plan</label>
+          <textarea id="monitoringPlan" rows="4" placeholder="Efficacy parameters, safety labs, frequency, thresholds for action"></textarea>
+        </div>
+
+        <h3>Patient Education & Counseling</h3>
+        <div class="form-group">
+          <label>Counseling Points</label>
+          <textarea id="counseling" rows="4" placeholder="Indication, dose & timing, side effects, missed dose, storage, lifestyle advice"></textarea>
+        </div>
+
+        <h3>Follow-up Plans</h3>
+        <div class="grid-3">
+          <div class="form-group"><label>Next Appointment</label><input id="nextAppt" type="date"/></div>
+          <div class="form-group"><label>Discharge Planning</label><textarea id="dischargePlan" rows="2"></textarea></div>
+          <div class="form-group"><label>Transition of Care</label><textarea id="toc" rows="2"></textarea></div>
+        </div>
+      </section>
+
+      <section id="preview" class="tab-pane">
+        <h2>Preview & Export</h2>
+        <div id="previewContent" class="preview"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
