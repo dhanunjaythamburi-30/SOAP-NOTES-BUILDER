@@ -1,7 +1,6 @@
-// PharmD SOAP Notes Builder - Notion-Embeddable
-
+// PharmD SOAP Notes Builder - Separate Lab Sections, No Contact/MR fields
 (function () {
-  // Tab behavior
+  // Tabs
   const tabs = document.querySelectorAll('.tab');
   const panes = document.querySelectorAll('.tab-pane');
   tabs.forEach(tab => {
@@ -16,21 +15,10 @@
   });
 
   // State
-  const state = {
-    meds: [],
-    planMeds: [],
-    mrps: [],
-    labs: {},
-  };
+  const state = { labs: {} };
 
-  // Reference ranges (subset of comprehensive set; extend as needed)
+  // Reference ranges (core set; extend as needed)
   const ranges = {
-    vitals: {
-      hr: [60, 100],
-      rr: [12, 20],
-      temp: [97.0, 99.5],
-      spo2: [95, 100],
-    },
     labs: {
       // Hematology
       hemoglobin: { male: [13.0, 18.0], female: [12.0, 16.0], unit: 'g/dL' },
@@ -44,6 +32,13 @@
       esr_male: { range: [0, 20], unit: 'mm/hr' },
       esr_female: { range: [0, 30], unit: 'mm/hr' },
 
+      // Differential
+      neutrophils: { range: [45, 75], unit: '%' },
+      lymphocytes: { range: [16, 46], unit: '%' },
+      monocytes: { range: [4, 11], unit: '%' },
+      eosinophils: { range: [0, 8], unit: '%' },
+      basophils: { range: [0, 3], unit: '%' },
+
       // BMP
       glucose_fasting: { range: [70, 110], unit: 'mg/dL' },
       sodium: { range: [135, 145], unit: 'mEq/L' },
@@ -53,6 +48,14 @@
       bun: { range: [8, 23], unit: 'mg/dL' },
       creatinine: { range: [0.5, 1.4], unit: 'mg/dL' },
       calcium: { range: [8.5, 10.5], unit: 'mg/dL' },
+      phosphorus: { range: [2.5, 4.5], unit: 'mg/dL' },
+      magnesium: { range: [1.8, 2.4], unit: 'mg/dL' },
+
+      // CMP extras
+      total_protein: { range: [6.0, 8.0], unit: 'g/dL' },
+      albumin: { range: [3.5, 5.0], unit: 'g/dL' },
+      globulin: { range: [2.0, 3.5], unit: 'g/dL' },
+      ag_ratio: { range: [1.0, 2.5], unit: '' },
 
       // LFT
       alt_male: { range: [10, 40], unit: 'U/L' },
@@ -68,6 +71,9 @@
 
       // Renal
       egfr: { min: 60, unit: 'mL/min/1.73m²' },
+      bun_creat_ratio: { range: [10, 20], unit: ':' },
+      cystatin_c: { range: [0.53, 0.95], unit: 'mg/L' },
+      microalbumin_ratio: { max: 30, unit: 'mg/g' },
 
       // Lipids
       tc: { max: 200, unit: 'mg/dL' },
@@ -85,12 +91,15 @@
       pt: { range: [11, 15], unit: 's' },
       inr: { range: [0.9, 1.1], unit: '' },
       aptt: { range: [25, 35], unit: 's' },
+      fibrinogen: { range: [200, 400], unit: 'mg/dL' },
+      ddimer: { max: 500, unit: 'ng/mL' },
 
       // Inflammatory
       crp: { max: 3.0, unit: 'mg/L' },
       hsCRP: { max: 1.0, unit: 'mg/L' },
       ferritin_male: { range: [12, 300], unit: 'ng/mL' },
       ferritin_female: { range: [12, 150], unit: 'ng/mL' },
+      procalcitonin: { max: 0.1, unit: 'ng/mL' },
 
       // Cardiac markers
       troponinI: { max: 0.04, unit: 'ng/mL' },
@@ -98,6 +107,8 @@
 
       // Diabetes
       hba1c: { max: 5.6, unit: '%' },
+      glucose_random: { range: [70, 140], unit: 'mg/dL' },
+      fructosamine: { range: [205, 285], unit: 'µmol/L' },
 
       // Urinalysis
       sg: { range: [1.003, 1.030], unit: '' },
@@ -105,7 +116,7 @@
     }
   };
 
-  // Build labs UI dynamically
+  // Build separate lab sections
   const labsContainer = document.getElementById('labsContainer');
   const labSections = [
     {
@@ -124,7 +135,17 @@
       ]
     },
     {
-      title: 'Basic Metabolic Panel',
+      title: 'Differential Count',
+      fields: [
+        { key: 'neutrophils', label: 'Neutrophils (%)' },
+        { key: 'lymphocytes', label: 'Lymphocytes (%)' },
+        { key: 'monocytes', label: 'Monocytes (%)' },
+        { key: 'eosinophils', label: 'Eosinophils (%)' },
+        { key: 'basophils', label: 'Basophils (%)' }
+      ]
+    },
+    {
+      title: 'Basic Metabolic Panel (BMP)',
       fields: [
         { key: 'glucose_fasting', label: 'Glucose, fasting (mg/dL)' },
         { key: 'sodium', label: 'Sodium (mEq/L)' },
@@ -133,11 +154,22 @@
         { key: 'bicarbonate', label: 'CO2/Bicarbonate (mEq/L)' },
         { key: 'bun', label: 'BUN (mg/dL)' },
         { key: 'creatinine', label: 'Creatinine (mg/dL)' },
-        { key: 'calcium', label: 'Calcium (mg/dL)' }
+        { key: 'calcium', label: 'Calcium (mg/dL)' },
+        { key: 'phosphorus', label: 'Phosphorus (mg/dL)' },
+        { key: 'magnesium', label: 'Magnesium (mg/dL)' }
       ]
     },
     {
-      title: 'Liver Function Tests',
+      title: 'Comprehensive Metabolic Panel (CMP) – Proteins',
+      fields: [
+        { key: 'total_protein', label: 'Total Protein (g/dL)' },
+        { key: 'albumin', label: 'Albumin (g/dL)' },
+        { key: 'globulin', label: 'Globulin (g/dL)' },
+        { key: 'ag_ratio', label: 'A/G Ratio' }
+      ]
+    },
+    {
+      title: 'Liver Function Tests (LFTs)',
       fields: [
         { key: 'alt_male', label: 'ALT Male (U/L)' },
         { key: 'alt_female', label: 'ALT Female (U/L)' },
@@ -152,32 +184,70 @@
       ]
     },
     {
-      title: 'Renal/Lipids/Thyroid/Coagulation/Inflammation',
+      title: 'Renal Function Tests',
       fields: [
         { key: 'egfr', label: 'eGFR (mL/min/1.73m²)' },
+        { key: 'bun_creat_ratio', label: 'BUN/Creatinine Ratio' },
+        { key: 'cystatin_c', label: 'Cystatin C (mg/L)' },
+        { key: 'microalbumin_ratio', label: 'Urine Microalbumin/Creatinine (mg/g)' }
+      ]
+    },
+    {
+      title: 'Lipid Profile',
+      fields: [
         { key: 'tc', label: 'Total Cholesterol (mg/dL)' },
         { key: 'ldl', label: 'LDL (mg/dL)' },
         { key: 'hdl_male', label: 'HDL Male (mg/dL)' },
         { key: 'hdl_female', label: 'HDL Female (mg/dL)' },
-        { key: 'tg', label: 'Triglycerides (mg/dL)' },
-        { key: 'tsh', label: 'TSH (mIU/L)' },
-        { key: 'ft4', label: 'Free T4 (ng/dL)' },
-        { key: 'ft3', label: 'Free T3 (pg/mL)' },
-        { key: 'pt', label: 'PT (s)' },
-        { key: 'inr', label: 'INR' },
-        { key: 'aptt', label: 'aPTT (s)' },
-        { key: 'crp', label: 'CRP (mg/L)' },
-        { key: 'hsCRP', label: 'hs-CRP (mg/L)' },
-        { key: 'ferritin_male', label: 'Ferritin Male (ng/mL)' },
-        { key: 'ferritin_female', label: 'Ferritin Female (ng/mL)' }
+        { key: 'tg', label: 'Triglycerides (mg/dL)' }
       ]
     },
     {
-      title: 'Cardiac/Diabetes/Urinalysis',
+      title: 'Thyroid Function Tests',
+      fields: [
+        { key: 'tsh', label: 'TSH (mIU/L)' },
+        { key: 'ft4', label: 'Free T4 (ng/dL)' },
+        { key: 'ft3', label: 'Free T3 (pg/mL)' }
+      ]
+    },
+    {
+      title: 'Coagulation Studies',
+      fields: [
+        { key: 'pt', label: 'PT (s)' },
+        { key: 'inr', label: 'INR' },
+        { key: 'aptt', label: 'aPTT (s)' },
+        { key: 'fibrinogen', label: 'Fibrinogen (mg/dL)' },
+        { key: 'ddimer', label: 'D-Dimer (ng/mL)' }
+      ]
+    },
+    {
+      title: 'Inflammatory Markers',
+      fields: [
+        { key: 'crp', label: 'CRP (mg/L)' },
+        { key: 'hsCRP', label: 'hs-CRP (mg/L)' },
+        { key: 'ferritin_male', label: 'Ferritin Male (ng/mL)' },
+        { key: 'ferritin_female', label: 'Ferritin Female (ng/mL)' },
+        { key: 'procalcitonin', label: 'Procalcitonin (ng/mL)' }
+      ]
+    },
+    {
+      title: 'Cardiac Markers',
       fields: [
         { key: 'troponinI', label: 'Troponin I (ng/mL)' },
-        { key: 'bnp', label: 'BNP (pg/mL)' },
+        { key: 'bnp', label: 'BNP (pg/mL)' }
+      ]
+    },
+    {
+      title: 'Diabetes Management',
+      fields: [
         { key: 'hba1c', label: 'HbA1c (%)' },
+        { key: 'glucose_random', label: 'Glucose, random (mg/dL)' },
+        { key: 'fructosamine', label: 'Fructosamine (µmol/L)' }
+      ]
+    },
+    {
+      title: 'Urinalysis (Selected)',
+      fields: [
         { key: 'sg', label: 'Specific Gravity' },
         { key: 'ph', label: 'Urine pH' }
       ]
@@ -217,16 +287,7 @@
     renderRefRanges();
   }
 
-  function renderRefRanges() {
-    document.querySelectorAll('input[data-lab]').forEach(input => {
-      const key = input.dataset.lab;
-      const refCell = input.closest('tr').querySelector('.ref');
-      refCell.textContent = prettyRange(key);
-      input.addEventListener('input', () => evaluateFlag(input, key));
-    });
-  }
-
-  function prettyRange(key) {
+  function refText(key) {
     const g = document.getElementById('gender')?.value || 'male';
     const r = ranges.labs[key];
     if (!r) return '';
@@ -238,6 +299,15 @@
       return `${arr} - ${arr[1]} ${r.unit || ''}`;
     }
     return '';
+  }
+
+  function renderRefRanges() {
+    document.querySelectorAll('input[data-lab]').forEach(input => {
+      const key = input.dataset.lab;
+      const refCell = input.closest('tr').querySelector('.ref');
+      refCell.textContent = refText(key);
+      input.addEventListener('input', () => evaluateFlag(input, key));
+    });
   }
 
   function evaluateFlag(input, key) {
@@ -256,7 +326,7 @@
       [low, high] = r.range;
     } else if (r.male && r.female) {
       [low, high] = g === 'female' ? r.female : r.male;
-    } else if (r.min != null || r.max != null) {
+    } else {
       low = r.min ?? -Infinity;
       high = r.max ?? Infinity;
     }
@@ -270,7 +340,7 @@
     }
   }
 
-  // Anthropometric calculators
+  // Anthropometrics
   const hEl = document.getElementById('height');
   const wEl = document.getElementById('weight');
   const bmiEl = document.getElementById('bmi');
@@ -278,15 +348,14 @@
   const waistEl = document.getElementById('waist');
   const hipEl = document.getElementById('hip');
   const whrEl = document.getElementById('whr');
-
   [hEl, wEl, waistEl, hipEl].forEach(el => el && el.addEventListener('input', updateAnthro));
+
   function updateAnthro() {
     const h = parseFloat(hEl?.value || 0);
     const w = parseFloat(wEl?.value || 0);
     if (h > 0 && w > 0) {
       const bmi = w / Math.pow(h / 100, 2);
       bmiEl.value = bmi.toFixed(1);
-      // DuBois BSA
       const bsa = 0.007184 * Math.pow(w, 0.425) * Math.pow(h, 0.725);
       bsaEl.value = bsa.toFixed(2);
     } else {
@@ -298,7 +367,7 @@
     whrEl.value = waist > 0 && hip > 0 ? (waist / hip).toFixed(2) : '';
   }
 
-  // Medication tables
+  // Medications tables
   const medTableBody = document.getElementById('medTableBody');
   document.getElementById('addMed').addEventListener('click', () => addMedRow());
   function addMedRow() {
@@ -337,7 +406,7 @@
     row.querySelector('.btn-del').addEventListener('click', () => row.remove());
   }
 
-  // Draft save/load (LocalStorage)
+  // Draft save/load
   document.getElementById('saveDraft').addEventListener('click', () => {
     const data = serialize();
     localStorage.setItem('pharmd_soap_draft', JSON.stringify(data));
@@ -350,10 +419,8 @@
     deserialize(data);
   });
 
-  // Simple PDF export (prints the page; use browser print to save as PDF)
-  document.getElementById('exportPdf').addEventListener('click', () => {
-    window.print();
-  });
+  // Export
+  document.getElementById('exportPdf').addEventListener('click', () => window.print());
 
   // Progress
   function updateProgress() {
@@ -382,7 +449,7 @@
       <h3>Objective</h3>
       <p><strong>Vitals:</strong> BP ${escapeHTML(data.bp || '')}, HR ${escapeHTML(data.hr || '')}, RR ${escapeHTML(data.rr || '')}, Temp ${escapeHTML(data.temp || '')}, SpO2 ${escapeHTML(data.spo2 || '')}</p>
 
-      <h4>Selected Labs</h4>
+      <h4>Labs (entered)</h4>
       <pre>${escapeHTML(JSON.stringify(data.labs, null, 2))}</pre>
 
       <h3>Assessment</h3>
@@ -396,7 +463,6 @@
   }
 
   function serialize() {
-    // Basic fields
     const get = id => document.getElementById(id)?.value || '';
     const labs = {};
     document.querySelectorAll('input[data-lab]').forEach(input => {
@@ -418,7 +484,6 @@
       consultant: get('consultant'),
       department: get('department'),
       roomNumber: get('roomNumber'),
-      contact: get('contact'),
       chiefComplaints: get('chiefComplaints'),
       hpi: get('hpi'),
       pmh: get('pmh'),
@@ -453,13 +518,10 @@
   }
 
   function deserialize(data) {
-    const set = (id, val) => {
-      if (document.getElementById(id)) document.getElementById(id).value = val || '';
-    };
+    const set = (id, val) => { if (document.getElementById(id)) document.getElementById(id).value = val || ''; };
     Object.keys(data || {}).forEach(key => {
       if (typeof data[key] !== 'object') set(key, data[key]);
     });
-    // Labs
     if (data.labs) {
       Object.entries(data.labs).forEach(([k, v]) => {
         const input = document.querySelector(`input[data-lab="${k}"]`);
@@ -474,9 +536,7 @@
   }
 
   function escapeHTML(s) {
-    return s.replace(/[&<>'"]/g, c => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
-    }[c]));
+    return s.replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
   }
 
   // Init
